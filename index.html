@@ -40,7 +40,8 @@ const groups=[["Dashboard",null,[["dashboard","Overview"],["notifications","Noti
 const themes={'Scents':['#482438','#f2e3d6','Georgia'],'Botanical':['#254d3a','#dce7da','Georgia'],'Studio':['#24232b','#e6e2f2','Arial'],'Rose':['#803f47','#f7dfe1','Georgia']},layouts=['Classic','Immersive','Magazine','Marketplace','Showcase','Minimal']
 const initial={name:'Perfume Demo',city:'Dubai',email:'hello@example.com',title:'Find your signature.',message:'Six perfumes, from bright bergamot to smoky oud. Explore the collection by fragrance family.',theme:'Scents',layout:'Classic',a:'#482438',b:'#f2e3d6',font:'Georgia',rate:'15',pickup:'Yes',pay:'Cash on delivery',policy:'Contact us within 14 days to request a return of an unopened item.',currency:'AED'}
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),key='perfume-demo-v1'
-let state=JSON.parse(sessionStorage.getItem(key)||'null')||{s:initial,cart:[0,0,0,0,0,0],saved:[],orders:[]},s=state.s,d,step=0,slide=0,filter=-1,area='',query=''
+function freshDemo(){return {s:{...initial},cart:items.map(()=>0),saved:[],orders:[]}}
+let state=JSON.parse(sessionStorage.getItem(key)||'null')||freshDemo(),s=state.s,d,step=0,slide=0,filter=-1,area='',query=''
 const save=()=>sessionStorage.setItem(key,JSON.stringify(state)),btn=(label,action,cls='')=>`<button type="button" class="${cls}" onclick="${action}">${label}</button>`,money=(n,c=area?s.currency:currency())=>c+' '+(c===s.currency?n:n*rates[c][0]/rates[s.currency][0]).toLocaleString('en-US',{minimumFractionDigits:c===s.currency&&!Number.isInteger(n)?2:0,maximumFractionDigits:c==='JPY'?0:2}),count=()=>state.cart.reduce((a,b)=>a+b),cat=i=>cats[i>>1],photo=i=>`<img src="${i}.jpg" alt="${items[i][0]}">`
 function colors(v){const ink=h=>{let [r,g,b]=h.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.18?'#27190f':'white'}
 return `--a:${v.a};--b:${v.b};--font:${v.font};--text:${ink(v.b)};--ink:${ink(v.a)}`}
@@ -103,7 +104,7 @@ save();refresh()
 box.querySelectorAll('fieldset').forEach(el=>el.onchange=refresh);refresh()
 }
 function order(f,summary,discount){if(!count())return;state.orders.unshift([count(),Math.round((total()+f-discount)*100)/100,state.cart.slice(),summary]);state.cart.fill(0);state.winter=false;save();page();modal('Order simulated','<p>'+esc(summary)+'</p><p>Your bag is clear. See the order in the owner dashboard.</p>'+btn('View dashboard',"page('dashboard')",'cta'))}
-function resetDemo(){modal('Reset this demo?','Clear this tab’s sample orders, preferences, saved items and bag. The welcome offer will appear again.'+btn('Reset demo','resetOffer();sessionStorage.removeItem(key);location.reload()','cta'))}
+function resetDemo(){modal('Reset this demo?','Clear this tab’s sample orders, preferences, saved items and bag. The welcome offer will appear again.'+btn('Reset demo','confirmReset()','cta'))}
 
 
 
@@ -133,14 +134,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRates()})
 
 
 const offerKey='perfumeLaunchSeen'
-function resetOffer(){
-document.cookie=offerKey+'=; Max-Age=0; SameSite=Lax'
-try{localStorage.removeItem(offerKey)}catch{}
-sessionStorage.removeItem(offerKey)
+function confirmReset(){
+state=freshDemo()
+s=state.s
+save()
+shop()
+showPromotion()
 }
 function winterOffer(){
 if(document.cookie.split('; ').includes(offerKey+'=1')||sessionStorage.getItem(offerKey))return
 try{if(localStorage.getItem(offerKey))return}catch{}
+showPromotion()
+}
+function showPromotion(){
 box.className='winter'
 box.setAttribute('aria-labelledby','saleTitle')
 box.innerHTML='<div class="offer"><img src="0.jpg" alt="Fleur de Soie rose perfume"><section><div class="flake" aria-hidden="true">✦</div><div class="tag">Perfume Demo · Debut collection</div><h2 id="saleTitle">Launch Offer</h2><p>Use code <strong>FIRST10</strong><br>for <b>10% off</b> every scent.</p><button class="cta" onclick="claim()">Apply 10% & shop →</button><small>Demo offer · Excludes delivery</small></section><button class="dismiss" aria-label="Close promotion" onclick="box.close()">×</button></div>'
